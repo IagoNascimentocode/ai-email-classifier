@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+openai
+python-dotenv
+pdfplumber
+nltk
+pydantic
+itsdangerous

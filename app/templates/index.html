@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email AI Classifier</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="page star-bg">
+    <div class="container">
+      <header class="hero">
+        <div class="topbar">
+          <a
+            href="https://www.autou.io/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="brand-link brand-link-inline"
+          >
+          <span class="brand-mark brand-logo-text">
+            <span class="brand-a">A</span>uto<span class="brand-u">U</span>
+          </span>
+            <span class="brand-subtitle">Transformação Digital com IA</span>
+          </a>
+
+          <a href="/logout" class="logout-link">Sair</a>
+        </div>
+
+        <h1>Email AI Classifier</h1>
+        <p>
+          Uma experiência de classificação inteligente de emails, pensada para
+          automatizar triagem, acelerar respostas e apoiar operações com mais eficiência.
+        </p>
+      </header>
+
+      <section class="card">
+        <form action="/process" method="post" enctype="multipart/form-data">
+          <div class="label-row">
+            <label for="email_text">Cole o texto do email</label>
+            <button type="button" class="text-clear-link" id="clearTextButton">Clear</button>
+          </div>
+
+          <textarea
+            id="email_text"
+            name="email_text"
+            rows="10"
+            placeholder="Ex.: Olá, gostaria de saber o status da solicitação enviada ontem..."
+          >{{ email_text }}</textarea>
+
+          <div class="divider">
+            <span>ou</span>
+          </div>
+
+          <label for="email_file">Envie um arquivo .txt ou .pdf</label>
+          <input
+            id="email_file"
+            type="file"
+            name="email_file"
+            accept=".txt,.pdf"
+          />
+
+          <p class="helper-text">
+            Use apenas um método por vez: texto digitado ou upload de arquivo.
+          </p>
+
+          <div class="actions-row single-action">
+            <button type="submit" id="submitButton" class="submit-button">
+              <span class="button-text">Processar Email</span>
+              <span class="spinner hidden" id="buttonSpinner"></span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      {% if result %}
+      <section class="card result-card" id="resultCard">
+        {% if result.error %}
+          <div class="alert error">{{ result.error }}</div>
+        {% else %}
+          <div class="result-header">
+            <h2>Resultado da análise</h2>
+            <span class="badge {{ 'productive' if result.category == 'Produtivo' else 'unproductive' }}">
+              {{ result.category }}
+            </span>
+          </div>
+
+          <div class="meta-row">
+            <span class="meta-chip">
+              Fonte: {{ 'IA' if result.source == 'ai' else 'Fallback local' }}
+            </span>
+          </div>
+
+          <div class="result-box">
+            <div class="result-box-header">
+              <h3>Resposta sugerida para envio</h3>
+              <button type="button" class="copy-button" id="copyReplyButton">Copiar</button>
+            </div>
+          
+            <p id="suggestedReplyText">{{ result.suggested_reply }}</p>
+          </div>
+        {% endif %}
+      </section>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    const textArea = document.getElementById("email_text");
+    const fileInput = document.getElementById("email_file");
+    const clearTextButton = document.getElementById("clearTextButton");
+    const submitButton = document.getElementById("submitButton");
+    const buttonSpinner = document.getElementById("buttonSpinner");
+    const buttonText = submitButton.querySelector(".button-text");
+    const form = submitButton.closest("form");
+    const copyReplyButton = document.getElementById("copyReplyButton");
+    const suggestedReplyText = document.getElementById("suggestedReplyText");
+    const resultCard = document.getElementById("resultCard");
+  
+    function toggleInputs() {
+      const hasText = textArea.value.trim().length > 0;
+      const hasFile = fileInput.files.length > 0;
+  
+      textArea.disabled = hasFile;
+      fileInput.disabled = hasText;
+      clearTextButton.disabled = hasFile;
+    }
+  
+    textArea.addEventListener("input", toggleInputs);
+    fileInput.addEventListener("change", () => {
+      if (resultCard) {
+        resultCard.style.display = "none";
+      }
+      toggleInputs();
+    });
+  
+    clearTextButton.addEventListener("click", () => {
+      textArea.value = "";
+      textArea.disabled = false;
+      fileInput.disabled = false;
+      textArea.focus();
+
+      if (resultCard) {
+    resultCard.style.display = "none";
+  }
+
+      toggleInputs();
+    });
+  
+    form.addEventListener("submit", () => {
+      submitButton.disabled = true;
+      buttonText.textContent = "Processando...";
+      buttonSpinner.classList.remove("hidden");
+    });
+  
+    if (copyReplyButton && suggestedReplyText) {
+      copyReplyButton.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(suggestedReplyText.innerText);
+          copyReplyButton.textContent = "Copiado!";
+          setTimeout(() => {
+            copyReplyButton.textContent = "Copiar";
+          }, 1500);
+        } catch (error) {
+          copyReplyButton.textContent = "Erro ao copiar";
+          setTimeout(() => {
+            copyReplyButton.textContent = "Copiar";
+          }, 1500);
+        }
+      });
+    }
+  
+    toggleInputs();
+  </script>
+</body>
+</html>

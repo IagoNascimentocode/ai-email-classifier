@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - Email AI Classifier</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="page star-bg">
+    <div class="container container-sm">
+      <section class="card login-card">
+        <div class="login-top">
+
+          <div class="login-top-minimal">
+
+            <div class="login-logo">
+              AutoU
+            </div>
+          
+            <div class="login-headline">
+              Faça login no classificador inteligente
+            </div>
+          
+          </div>
+
+        {% if error %}
+          <div class="alert error">{{ error }}</div>
+        {% endif %}
+
+        <form action="/login" method="post" class="login-form">
+          <label for="username">Usuário</label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            placeholder="Digite seu usuário"
+            required
+          />
+
+          <label for="password">Senha</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            placeholder="Digite sua senha"
+            required
+          />
+
+          <button type="submit" class="login-submit">Entrar</button>
+        </form>
+      </section>
+    </div>
+  </div>
+</body>
+</html>
