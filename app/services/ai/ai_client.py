@@ -11,21 +11,39 @@ def is_openai_configured() -> bool:
 def get_client() -> OpenAI:
     if not settings.OPENAI_API_KEY:
         raise AIServiceError("OPENAI_API_KEY não encontrada no ambiente.")
+
     return OpenAI(api_key=settings.OPENAI_API_KEY)
 
 
-def _extract_response_text(response) -> str:
-    text = getattr(response, "output_text", None)
-    if text and text.strip():
-        return text.strip()
-    return "Não foi possível gerar resposta."
+def _extract_chat_text(response) -> str:
+    try:
+        content = response.choices[0].message.content
+    except (AttributeError, IndexError, TypeError) as exc:
+        raise AIServiceError("Resposta inválida da OpenAI.") from exc
+
+    if not content or not str(content).strip():
+        raise AIServiceError("A OpenAI respondeu sem conteúdo.")
+
+    return str(content).strip()
 
 
-def classify_email_with_ai(email_text: str) -> str:
+def _generate_text(prompt: str) -> str:
     try:
         client = get_client()
 
-        prompt = f"""
+        response = client.chat.completions.create(
+            model=settings.OPENAI_MODEL,
+            messages=[{"role": "user", "content": prompt}],
+        )
+
+        return _extract_chat_text(response)
+
+    except Exception as exc:
+        raise AIServiceError(f"Erro na comunicação com a OpenAI: {exc}") from exc
+
+
+def _build_classification_prompt(email_text: str) -> str:
+    return f"""
 Você é um classificador de emails corporativos do setor financeiro.
 
 Classifique o email abaixo em apenas UMA categoria:
@@ -46,27 +64,9 @@ Email:
 \"\"\"
 """
 
-        response = client.responses.create(
-            model=settings.OPENAI_MODEL,
-            input=prompt,
-        )
 
-        result = _extract_response_text(response).lower().strip()
-
-        if result.startswith("improdutivo"):
-            return "Improdutivo"
-
-        return "Produtivo"
-
-    except Exception as exc:
-        raise AIServiceError(f"Erro ao classificar email com IA: {exc}") from exc
-
-
-def suggest_reply_with_ai(email_text: str, category: str) -> str:
-    try:
-        client = get_client()
-
-        prompt = f"""
+def _build_reply_prompt(email_text: str, category: str) -> str:
+    return f"""
 Você é um assistente corporativo do setor financeiro.
 
 Sua tarefa é gerar uma RESPOSTA DE EMAIL pronta para envio ao remetente do email recebido.
@@ -99,12 +99,20 @@ Email recebido:
 Gere somente a resposta do email.
 """
 
-        response = client.responses.create(
-            model=settings.OPENAI_MODEL,
-            input=prompt,
-        )
 
-        return _extract_response_text(response)
+def classify_email_with_ai(email_text: str) -> str:
+    prompt = _build_classification_prompt(email_text)
+    result = _generate_text(prompt).lower().strip()
 
-    except Exception as exc:
-        raise AIServiceError(f"Erro ao gerar resposta com IA: {exc}") from exc
+    if result.startswith("improdutivo"):
+        return "Improdutivo"
+
+    if result.startswith("produtivo"):
+        return "Produtivo"
+
+    raise AIServiceError(f"Resposta inesperada da classificação: {result}")
+
+
+def suggest_reply_with_ai(email_text: str, category: str) -> str:
+    prompt = _build_reply_prompt(email_text, category)
+    return _generate_text(prompt)

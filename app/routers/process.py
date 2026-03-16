@@ -8,10 +8,10 @@ from app.core.exceptions import (
     UnsupportedFileTypeError,
 )
 from app.schemas.email import EmailErrorResult
-from app.services.classifier import classify_and_reply
-from app.services.input_validator import validate_email_size, validate_input_method
-from app.services.nlp import preprocess_text
-from app.services.parser import extract_email_text
+from app.services.email.classifier import classify_and_reply
+from app.services.email.input_validator import validate_email_size, validate_input_method
+from app.services.email.nlp import preprocess_text
+from app.services.email.parser import extract_email_text
 from app.routers.common import is_authenticated, redirect_to_login, render_home
 
 router = APIRouter()
