@@ -3,7 +3,9 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.core.config import settings
-from app.routers.web import router as web_router
+from app.routers.auth import router as auth_router
+from app.routers.pages import router as pages_router
+from app.routers.process import router as process_router
 
 
 def create_app() -> FastAPI:
@@ -15,7 +17,10 @@ def create_app() -> FastAPI:
     )
 
     app.mount("/static", StaticFiles(directory="app/static"), name="static")
-    app.include_router(web_router)
+
+    app.include_router(auth_router)
+    app.include_router(pages_router)
+    app.include_router(process_router)
 
     return app
 
